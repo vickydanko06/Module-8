@@ -1,0 +1,11 @@
+Company Overview — Northstar Technologies
+
+Northstar Technologies is a fictional software company founded in 2018 in Pittsburgh, Pennsylvania. It develops cloud-based compliance and risk management software for financial institutions. The company employs 240 people.
+
+The company's mission is to simplify regulatory compliance through secure, accessible technology. Its core values are integrity, collaboration, accountability, and continuous improvement.
+
+Northstar has five departments: Engineering, Product, Information Security, Customer Success, and Business Operations. Engineering maintains the software platform, while Information Security manages cybersecurity and compliance controls.
+
+The flagship product, Northstar Control Hub, helps customers manage access reviews, compliance evidence, and audit findings. Customers access the platform through a secure web application.
+
+New employees attend a two-day orientation covering company culture, security requirements, and internal systems. Each new employee is assigned an onboarding mentor for their first 30 days.

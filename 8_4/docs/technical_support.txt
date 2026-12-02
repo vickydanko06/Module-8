@@ -1,0 +1,13 @@
+Technical Support Procedures — Northstar Technologies
+
+The internal IT help desk operates Monday through Friday from 8 AM to 6 PM Eastern Time. Employees submit support requests through the internal help desk portal. Critical incidents receive on-call support outside normal business hours.
+
+Priority 1 tickets involve critical production outages, major security incidents, or widespread service disruptions. The target initial response time is 15 minutes.
+
+Priority 2 tickets involve significant service degradation or issues preventing a department from completing essential work. The target initial response time is one hour.
+
+Priority 3 tickets involve individual employee technical problems with limited business impact. The target initial response time is four business hours. Priority 4 tickets cover routine requests and have a target initial response time of one business day.
+
+Every support ticket should include a description of the issue, the affected application or device, relevant error messages, and the business impact. Employees must not include passwords or authentication codes in support tickets.
+
+Standard laptop replacement requests require manager approval. Company laptops are normally replaced every four years. Lost or stolen laptops must also be reported through the security incident reporting process.

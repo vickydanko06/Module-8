@@ -1,0 +1,13 @@
+Software Development Standards — Northstar Technologies
+
+Northstar's engineering stack includes Python, FastAPI, React, PostgreSQL, and Docker. Engineering teams use Git for version control and Jira for tracking development work.
+
+Developers create feature branches from the main branch. Branch names must follow the format feature/ticket-number-description or bugfix/ticket-number-description. Direct commits to the main branch are prohibited.
+
+Every pull request requires approval from at least two engineers before merging. Automated tests, linting checks, and security scans must pass before a pull request can be merged.
+
+New backend functionality must include unit tests and appropriate integration tests. The minimum required automated test coverage for backend services is 80 percent.
+
+Production deployments normally occur on Wednesdays between 2 PM and 4 PM Eastern Time. Emergency deployments require approval from the engineering manager and Information Security team.
+
+Before deploying, engineers must document the release changes, verify staging tests, and prepare a rollback plan. Failed production deployments must be escalated through the technical support incident process.
