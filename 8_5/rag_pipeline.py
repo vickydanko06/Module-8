@@ -60,65 +60,188 @@ DISTANCE_THRESHOLD = 1.0   # Guardrail 1 — tune as needed
 #   - Explicitly says: never make up information
 #   - Requires "I don't know" when the answer isn't in the context
 #   - Requires source citation by document name
-SYSTEM_PROMPT = ""  # TODO
-
+SYSTEM_PROMPT = (
+    "Answer only using the provided context. "
+    "Never make up information or invent facts. "
+    "If the answer is not in the context, respond with I don't know. "
+    "Always cite your sources by document name."
+)
 
 # ── Core pipeline functions ────────────────────────────────────────────────
 # (Copy / adapt from your my_rag.py from Lesson 3)
 
 def load_documents(directory: str) -> list[dict]:
-    """Load .txt/.md files, chunk by paragraph."""
-    pass  # TODO: copy from my_rag.py
+    """Load all .txt and .md files from directory, chunk by paragraph."""
+    docs = []
+
+    for filename in sorted(os.listdir(directory)):
+        if filename.endswith(('.txt', '.md')):
+            with open(os.path.join(directory, filename), 'r', encoding='utf-8') as f:
+                content = f.read()
+
+            # Split by paragraphs for chunking
+            paragraphs = [
+                p.strip() for p in content.split('\n\n')
+                if p.strip()
+            ]
+
+            for i, para in enumerate(paragraphs):
+                docs.append({
+                    "text": para,
+                    "id": f"{filename}_{i}",
+                    "metadata": {
+                        "source": filename,
+                        "chunk_index": str(i)
+                    }
+                })
+
+    return docs
 
 
 def ingest(collection, docs_directory: str) -> int:
-    """Upsert all chunks into ChromaDB."""
-    pass  # TODO: copy from my_rag.py
+    """Chunk and store all documents in ChromaDB. Returns chunk count."""
 
+    chunks = load_documents(docs_directory)
+
+    if not chunks:
+        print("No documents found!")
+        return 0
+
+    collection.upsert(
+        documents=[c["text"] for c in chunks],
+        metadatas=[c["metadata"] for c in chunks],
+        ids=[c["id"] for c in chunks]
+    )
+
+    return len(chunks)
+
+
+# ── Step 2: Retrieval ──────────────────────────────────────────────────────
 
 def retrieve(collection, query: str, n_results: int = 3) -> list[dict]:
-    """Query ChromaDB, return list of {"text", "metadata", "distance"}."""
-    pass  # TODO: copy from my_rag.py
+    """Query ChromaDB, return top chunks as list of dicts."""
+    # TODO: collection.query(query_texts=[query], n_results=min(n_results, collection.count()))
+    # TODO: Build and return a list of {"text", "metadata", "distance"} dicts
+    results = collection.query(
+        query_texts=[query],
+        n_results=min(n_results, collection.count())
+    )
+
+    chunks = []
+    for i in range(len(results['documents'][0])):
+        chunks.append({
+            "text": results['documents'][0][i],
+            "metadata": results['metadatas'][0][i],
+            "distance": results['distances'][0][i]
+        })
+    return chunks
 
 
 def generate(messages: list[dict]) -> str:
-    """Call Ollama (non-streaming for structured use). Return response text."""
-    # TODO: POST to Ollama with stream=False
-    # TODO: Return response.json()["message"]["content"]
-    # TODO: Handle ConnectionError gracefully
-    pass  # TODO
+    """Call Ollama and return response text."""
 
+    payload = {
+        "model": MODEL,
+        "messages": messages,
+        "stream": False
+    }
+
+    try:
+        response = requests.post(
+            f"{OLLAMA_URL}/api/chat",
+            json=payload
+        )
+
+        response.raise_for_status()
+
+        return response.json()["message"]["content"]
+
+    except requests.exceptions.ConnectionError:
+        return "Unable to connect to Ollama. Please make sure it is running."
+
+    except requests.exceptions.RequestException as e:
+        return f"Ollama request failed: {e}"
 
 # ── Guardrail 1 + 2: Filter and score ─────────────────────────────────────
 
 def filter_chunks(chunks: list[dict], threshold: float = DISTANCE_THRESHOLD) -> list[dict]:
-    """Guardrail 1 — discard chunks with distance >= threshold."""
-    # TODO: return [c for c in chunks if c["distance"] < threshold]
-    pass  # TODO
+    """Discard chunks with distance >= threshold."""
+    return [c for c in chunks if c["distance"] < threshold]
 
 
 def compute_confidence(chunks: list[dict]) -> str:
-    """Guardrail 2 — return 'high', 'medium', or 'low' based on best distance."""
-    # TODO: Find the minimum distance among chunks
-    # TODO: Return "high" if < 0.5, "medium" if < 1.0, else "low"
-    pass  # TODO
+    """Return confidence based on the best distance."""
+
+    if not chunks:
+        return "low"
+
+    best_distance = min(chunk["distance"] for chunk in chunks)
+
+    if best_distance < 0.5:
+        return "high"
+    elif best_distance < 1.0:
+        return "medium"
+    else:
+        return "low"
 
 
 # ── Guardrail 4: Structured RAG query ─────────────────────────────────────
 
 def rag_query(collection, question: str) -> dict:
     """Full guardrailed pipeline. Returns a structured result dict."""
-    # TODO: retrieve() — get raw chunks
-    # TODO: filter_chunks() — apply distance threshold
-    # TODO: If no chunks remain, return:
-    #   {"answer": "I couldn't find relevant information ...",
-    #    "sources": [], "confidence": "low", "chunks_retrieved": 0}
-    # TODO: compute_confidence() on kept chunks
-    # TODO: Build messages with SYSTEM_PROMPT + context
-    # TODO: generate() to get answer
-    # TODO: Collect unique source filenames
-    # TODO: Return structured dict
-    pass  # TODO
+
+    # Retrieve raw chunks
+    raw_chunks = retrieve(collection, question)
+
+    # Guardrail 1: Filter irrelevant chunks
+    kept_chunks = filter_chunks(raw_chunks)
+
+    # Return early if no relevant chunks remain
+    if not kept_chunks:
+        return {
+            "answer": "I couldn't find relevant information to answer your question.",
+            "sources": [],
+            "confidence": "low",
+            "chunks_retrieved": 0
+        }
+
+    # Guardrail 2: Compute confidence
+    confidence = compute_confidence(kept_chunks)
+
+    # Build context with source names
+    context = "\n\n".join(
+        f"Source: {chunk['metadata']['source']}\n{chunk['text']}"
+        for chunk in kept_chunks
+    )
+
+    # Guardrail 3: Apply strengthened system prompt
+    messages = [
+        {
+            "role": "system",
+            "content": SYSTEM_PROMPT
+        },
+        {
+            "role": "user",
+            "content": f"Context:\n{context}\n\nQuestion: {question}"
+        }
+    ]
+
+    # Generate the answer
+    answer = generate(messages)
+
+    # Collect unique source filenames
+    sources = sorted(set(
+        chunk["metadata"]["source"]
+        for chunk in kept_chunks
+    ))
+
+    # Guardrail 4: Return structured response
+    return {
+        "answer": answer,
+        "sources": sources,
+        "confidence": confidence,
+        "chunks_retrieved": len(kept_chunks)
+    }
 
 
 # ── Main: test with 4 query types ─────────────────────────────────────────
@@ -137,11 +260,11 @@ if __name__ == "__main__":
 
     # TODO: Define 4 test questions (in-scope, partial, out-of-scope, ambiguous)
     test_questions = [
-        # ("in-scope",     "..."),
-        # ("partial",      "..."),
-        # ("out-of-scope", "..."),
-        # ("ambiguous",    "..."),
-    ]
+    ("in-scope", "What benefits are available to employees?"),
+    ("partial", "What employee benefits are offered and how do they compare to Google?"),
+    ("out-of-scope", "Who won the 2024 Super Bowl?"),
+    ("ambiguous", "How does it work?")
+]
 
     for label, question in test_questions:
         print(f"\n{'='*60}")
