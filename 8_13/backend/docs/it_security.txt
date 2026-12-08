@@ -1,0 +1,13 @@
+Information Security Policy — Northstar Technologies
+
+Employee passwords must contain at least 14 characters. Employees must use the company-approved password manager and must not reuse corporate passwords on personal accounts.
+
+Multi-factor authentication (MFA) is mandatory for all corporate accounts, including email, cloud services, source code repositories, and VPN access. Employees must never approve unexpected authentication requests.
+
+Suspected phishing messages, lost devices, and unauthorized access must be reported to the Information Security team within one hour of discovery. Employees should use the security incident reporting option in the internal help desk portal.
+
+Access permissions follow the principle of least privilege. Managers review employee access every quarter. Access that is no longer required must be removed through an approved access management request.
+
+Confidential customer data must be encrypted in transit and at rest. Employees may not transfer customer data to personal email accounts, unapproved cloud storage, or public AI services.
+
+All employees must complete security awareness training within 30 days of joining the company and annually thereafter.
