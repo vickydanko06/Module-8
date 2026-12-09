@@ -1,0 +1,93 @@
+Introduction to Docker
+
+Docker is a containerization platform that allows developers to package applications together with their dependencies, libraries, configuration, and runtime environment. Containers provide a consistent environment across development, testing, and production systems. This helps prevent problems caused by differences between operating systems, installed software versions, and application dependencies.
+
+Unlike traditional virtual machines, containers share the kernel of their host operating system rather than requiring a complete guest operating system for every application. This generally makes containers smaller and faster to start than virtual machines. On macOS and Windows, Docker Desktop typically uses a Linux virtual machine to run Linux containers.
+
+Docker Images and Containers
+
+A Docker image is a packaged template containing everything needed to run an application. An image may include an operating system filesystem, programming language runtime, application source code, installed dependencies, and startup instructions.
+
+A Docker container is a running or stopped instance of an image. Multiple containers can be created from the same image while maintaining separate writable filesystem layers. Images are generally immutable, while containers can create and modify files during execution.
+
+The docker images command lists available local images. The docker ps command lists running containers, while docker ps -a includes stopped containers. The docker pull command downloads an image from a container registry such as Docker Hub.
+
+Understanding Dockerfiles
+
+A Dockerfile is a text file containing instructions for building a Docker image. Each instruction defines part of the application environment or startup behavior.
+
+The FROM instruction specifies the base image. For Python applications, python:3.11-slim provides a relatively lightweight Python runtime. The WORKDIR instruction sets the working directory inside the container.
+
+The COPY instruction copies files from the build context into the image. The RUN instruction executes commands during the image build process, such as installing Python dependencies using pip. The EXPOSE instruction documents the network port used by the application but does not publish that port automatically.
+
+The CMD instruction specifies the default command executed when the container starts. For a FastAPI application, this command commonly launches Uvicorn with the host set to 0.0.0.0 so that the application can receive connections from outside the container.
+
+Docker Build Context and Caching
+
+The build context contains files that Docker can access while building an image. Developers should avoid including unnecessary files such as virtual environments, local databases, temporary files, and secret configuration files.
+
+A .dockerignore file excludes files and directories from the build context. Common exclusions include __pycache__, .venv, .git, .env, and application cache directories.
+
+Docker can reuse previously built image layers when their instructions and inputs have not changed. Copying requirements.txt and installing dependencies before copying application source code improves build efficiency because ordinary source code changes do not necessarily invalidate the dependency installation layer.
+
+Docker Compose
+
+Docker Compose is a tool for defining and running applications consisting of multiple containers. A Compose configuration is typically stored in a file named docker-compose.yml or compose.yaml.
+
+The services section defines individual application components. Each service may specify an existing image or a build directory containing a Dockerfile. Services can also define ports, environment variables, volumes, health checks, and dependencies.
+
+A containerized RAG assistant can use three services: a FastAPI backend, a Streamlit frontend, and an Ollama model server. Docker Compose allows these services to be launched and managed together rather than requiring separate manual startup commands.
+
+The docker compose up --build -d command builds images when necessary and starts services in detached mode. The docker compose ps command displays service status. The docker compose logs command displays application logs, which are useful for troubleshooting.
+
+Docker Networking
+
+Docker Compose normally creates a shared network for services within the same project. Containers on this network can communicate using service names instead of fixed IP addresses.
+
+For example, a Streamlit frontend can communicate with a backend service using http://backend:8000. A FastAPI backend can communicate with an Ollama service using http://ollama:11434.
+
+Inside a container, localhost refers to that container itself. Therefore, a backend container should not use localhost to connect to an Ollama server running in a separate container.
+
+Port mappings publish container ports to the host machine. A mapping of 8000:8000 makes the backend available through port 8000 on the host. Internal service communication does not require every container port to be published.
+
+Persistent Storage and Volumes
+
+Containers have writable filesystem layers, but data stored only in those layers can disappear when containers are removed. Docker volumes provide persistent storage that exists independently of individual containers.
+
+Named volumes are particularly useful for databases and downloaded machine learning models. A ChromaDB volume can preserve indexed document embeddings, while an Ollama volume can preserve downloaded language models.
+
+The docker compose down command removes project containers and networks but normally preserves named volumes. Adding the -v option removes project-managed volumes as well, potentially deleting important application data.
+
+Persistence can be tested by recording the document count, stopping and removing containers, recreating the services, and confirming that the original document count and downloaded models remain available.
+
+Environment Variables and Configuration
+
+Environment variables allow applications to receive configuration without hardcoding values in their source code. Common settings include service URLs, model names, database paths, logging levels, and retrieval thresholds.
+
+A .env.example file documents the configuration variables required by an application. Developers can copy this file to .env and customize the values for their environment.
+
+Docker Compose can pass environment variables into containers through the environment or env_file configuration options. Applications written in Python can access these values using os.environ.get.
+
+Sensitive information should not be committed to public source code repositories. Environment files containing passwords, tokens, or other secrets should be excluded using .gitignore.
+
+Service Dependencies and Health Checks
+
+Docker Compose supports service dependencies through depends_on. Dependencies control startup ordering, but ordinary startup ordering does not necessarily guarantee that an application is ready to receive requests.
+
+Health checks provide a mechanism for testing service availability. A health check may execute a command or send a request to determine whether a service is functioning.
+
+For an Ollama service, the ollama list command can verify that the server is responding. However, a responding server does not guarantee that the required language model has already been downloaded.
+
+Troubleshooting Containerized Applications
+
+When an application fails, developers should first inspect container status using docker compose ps. Application logs can then reveal errors involving missing dependencies, invalid configuration, network connectivity, insufficient memory, or corrupted model files.
+
+An HTTP 500 response indicates that the server encountered an unexpected error while processing a request. Examining the backend traceback helps identify the failing function and underlying exception.
+
+Developers should avoid deleting persistent volumes as their first troubleshooting step. Instead, they should isolate the failing component, reproduce the error, inspect logs, apply a targeted fix, and repeat the original test.
+
+Container Security and Deployment
+
+Production containers should use trusted base images, regularly updated dependencies, and restricted permissions. Unnecessary network ports should remain unpublished. Applications should avoid running with administrative privileges when possible.
+
+Containerization improves portability

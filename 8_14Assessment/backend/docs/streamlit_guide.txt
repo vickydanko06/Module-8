@@ -1,0 +1,111 @@
+Introduction to Streamlit
+
+Streamlit is an open-source Python framework for creating interactive web applications. It is commonly used for data science dashboards, machine learning demonstrations, artificial intelligence assistants, and internal business tools.
+
+Streamlit allows developers to build user interfaces using Python without requiring extensive knowledge of HTML, CSS, or JavaScript. Its built-in components support text, forms, charts, tables, buttons, file uploads, and conversational interfaces.
+
+A Streamlit application is typically launched using the command streamlit run app.py. By default, the application is served on port 8501. Developers can access the interface through a web browser.
+
+Streamlit Application Execution
+
+Streamlit uses a script-based execution model. When a user interacts with a widget, Streamlit generally reruns the application script from top to bottom. This execution model simplifies the relationship between Python code and the displayed interface.
+
+Because the script reruns frequently, ordinary local variables do not reliably preserve information between interactions. Applications that require persistent interaction state should use Streamlit session state.
+
+Developers should consider execution behavior when designing applications that perform expensive operations, such as loading machine learning models, querying databases, or processing large documents.
+
+Session State
+
+Streamlit session state provides a dictionary-like interface for storing information across application reruns within a user session. Developers can access it through st.session_state.
+
+Session state is useful for maintaining conversation history, selected settings, form values, and other information that should survive widget interactions.
+
+A chatbot can initialize an empty message list when a session begins. Each user question and assistant response can then be appended to the list. During subsequent reruns, the application can iterate through the stored messages and display the entire conversation.
+
+Session state is not a permanent database. Information may be lost when a browser session disconnects or the application restarts. Applications requiring durable conversation history should store messages in a persistent database.
+
+Building Conversational Interfaces
+
+Streamlit provides components specifically designed for chat applications. The st.chat_message component displays messages associated with roles such as user and assistant. The st.chat_input component provides a text input field for submitting conversational questions.
+
+A typical chatbot workflow begins by displaying existing messages from session state. When a new question is submitted, the application adds the question to conversation history and displays it using a user chat message.
+
+The application then sends the question to a backend service. After receiving the response, it displays an assistant chat message and saves the response in session state.
+
+Displaying conversation history does not automatically provide conversational memory to a language model. For genuine follow-up understanding, relevant previous messages must also be included in the backend request or incorporated into the retrieval and generation pipeline.
+
+Connecting Streamlit to FastAPI
+
+Streamlit can act as the presentation layer of an application while FastAPI provides backend business logic. Separating these responsibilities makes applications easier to maintain, test, and deploy.
+
+The frontend can use the Python requests library to communicate with FastAPI endpoints. A GET request can retrieve application health or statistics, while a POST request can submit a question or trigger document ingestion.
+
+For a retrieval-augmented generation assistant, the frontend sends a question to the backend ask endpoint. The backend retrieves relevant document chunks, constructs a grounded prompt, calls a language model, and returns a structured response.
+
+The frontend should not duplicate backend retrieval or generation logic. Instead, it should focus on collecting user input, displaying results, communicating errors, and maintaining a usable interface.
+
+Displaying Source Citations
+
+Source citations are important in retrieval-augmented generation applications because they allow users to inspect the evidence supporting an answer.
+
+A backend response can include an answer string, a collection of retrieved source chunks, and a retrieval confidence rating. Each source chunk may include a document name, text excerpt, and similarity distance.
+
+Streamlit provides the st.expander component, which allows detailed information to remain collapsed until the user chooses to inspect it. An assistant can display its answer first and provide an expandable section containing retrieved sources.
+
+Displaying retrieved sources does not prove that every statement in the generated answer is supported. Users should compare important claims against the original source material, especially when using AI for technical or compliance-related decisions.
+
+Confidence Indicators
+
+A RAG application may calculate retrieval confidence using the similarity or distance between a question and retrieved document chunks. For cosine distance, smaller values generally indicate greater similarity.
+
+An application can classify retrieval confidence into categories such as high, medium, and low. Streamlit can display these categories using formatted text or visual indicators.
+
+Retrieval confidence should not be presented as a guarantee of factual accuracy. A language model can generate unsupported statements even when the retrieved documents are highly relevant. Confidence indicators should therefore describe retrieval quality rather than verified answer correctness.
+
+Streamlit Sidebars
+
+The st.sidebar component provides a dedicated area for application settings, navigation, and supporting information. A chatbot can use its sidebar to display backend connectivity, database availability, model server status, and indexed document counts.
+
+The sidebar can also contain buttons for administrative actions, such as triggering document ingestion or clearing the current conversation.
+
+The st.metric component displays numerical values in a compact format. For a RAG application, it can show the number of indexed chunks. Developers should distinguish between the number of indexed chunks and the number of unique source documents.
+
+Error Handling and User Feedback
+
+Frontend applications should handle network failures and unexpected backend responses gracefully. A failed request should not cause the entire interface to crash.
+
+The requests library supports request timeouts and exceptions for connection errors, timeout errors, and unsuccessful HTTP responses. Developers can use response.raise_for_status to detect HTTP errors.
+
+Streamlit provides components such as st.error, st.warning, st.info, and st.success to communicate application status. These components can explain whether a backend is unavailable, a document ingestion operation failed, or a request completed successfully.
+
+The st.spinner component displays a loading indicator while an operation is running. This is useful when language model generation takes several seconds or longer.
+
+Environment-Based Configuration
+
+Frontend applications should receive backend service addresses through environment variables rather than hardcoding deployment-specific URLs.
+
+During local development, the backend may be available at http://localhost:8000. In Docker Compose, the same backend may be reachable through http://backend:8000.
+
+Using an environment variable such as BACKEND_URL allows the same frontend source code to operate in both environments without modification.
+
+Deploying Streamlit with Docker
+
+A Streamlit application can be packaged using a Dockerfile containing a Python base image, dependency installation instructions, application source code, and a startup command.
+
+When running Streamlit inside a container, the server address should be set to 0.0.0.0 so that connections from outside the container are accepted. The server port is commonly configured as 8501.
+
+Docker Compose can manage Streamlit together with its backend API and model server. Each service can be independently built, restarted, and monitored.
+
+Testing Streamlit Applications
+
+Testing a conversational application should include successful question submission, source display, confidence indicators, conversation history, error handling, and backend connectivity.
+
+Developers should also verify that document ingestion works correctly and that indexed data remains available after container recreation.
+
+Backend automated tests can validate API response structures, request validation, retrieval guardrails, and error handling independently of the frontend. Manual integration tests can then confirm that the complete application behaves as expected.
+
+Responsible AI Interface Design
+
+AI applications should communicate their limitations clearly. When relevant information cannot be found, the application should provide an insufficient-information response rather than inventing an answer.
+
+Users should be able to inspect retrieved evidence and understand the difference between generated text and source material. A well-designed interface supports informed decision-making without presenting language model responses as automatically verified facts.
